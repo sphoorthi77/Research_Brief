@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research Brief Generator — Evidence-Grounded Intelligence Workspace</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">RB</div>
+        <div>
+          <h1>Research Brief Generator</h1>
+          <p class="brand-sub">Hybrid RAG · Verified Numerical Evidence · Clickable Source Traceability</p>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span id="kb-status-pill" class="pill pill-neutral">KB: Checking...</span>
+        <span id="llm-status-pill" class="pill pill-neutral">Groq: Checking...</span>
+        <button id="btn-test-llm" class="btn btn-outline-light btn-sm" type="button">Test API</button>
+        <button id="btn-index-kb" class="btn btn-outline-light btn-sm" type="button">Index PDFs</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar: Scope & Progress -->
+    <aside class="sidebar">
+      <section class="card">
+        <div class="card-header">
+          <h2>Research Scope</h2>
+          <span class="badge badge-navy">New Brief</span>
+        </div>
+
+        <div class="presets">
+          <span class="preset-label">Quick Presets:</span>
+          <button type="button" class="preset-chip" data-preset="banking">Indian Banking</button>
+          <button type="button" class="preset-chip" data-preset="macro">India Macro Outlook</button>
+          <button type="button" class="preset-chip" data-preset="trade">India Trade</button>
+        </div>
+
+        <form id="research-form">
+          <div class="form-group">
+            <label for="topic">Research Topic / Industry</label>
+            <input id="topic" name="topic" type="text" required
+              value="Indian Banking and Financial Sector"
+              placeholder="e.g., Indian Banking and Financial Sector" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="geography">Geography</label>
+              <input id="geography" name="geography" type="text" required
+                value="India" placeholder="e.g., India" />
+            </div>
+            <div class="form-group">
+              <label for="period">Timeframe / Period</label>
+              <input id="period" name="period" type="text" required
+                value="Latest available information"
+                placeholder="e.g., 2024-2026" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="areas">Areas to Cover <span class="hint">(one per line or comma-separated)</span></label>
+            <textarea id="areas" name="areas" rows="4">Credit growth
+Asset quality
+Profitability
+Financial stability
+Major developments
+Risks and challenges
+Future outlook</textarea>
+          </div>
+
+          <label class="checkbox-row">
+            <input id="use-internet" type="checkbox" checked />
+            <span>Discover recent internet sources via Groq Compound web search</span>
+          </label>
+
+          <button id="btn-generate" type="submit" class="btn btn-primary btn-block">
+            Generate Research Brief
+          </button>
+        </form>
+
+        <div id="form-error" class="alert alert-error hidden"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Workflow Progress</h2>
+          <span id="run-status-badge" class="badge badge-muted">Idle</span>
+        </div>
+        <ul id="progress-stages" class="stage-list">
+          <li data-stage="research_planning"><span class="dot"></span>Research Planning</li>
+          <li data-stage="uploaded_pdfs"><span class="dot"></span>Uploaded PDF Retrieval (10 PDFs)</li>
+          <li data-stage="internet_discovery"><span class="dot"></span>Internet Source Discovery &amp; Extraction</li>
+          <li data-stage="evidence_indexing"><span class="dot"></span>Evidence Indexing (BM25 + FAISS)</li>
+          <li data-stage="fact_extraction"><span class="dot"></span>Hybrid RAG &amp; Fact Extraction</li>
+          <li data-stage="evidence_validation"><span class="dot"></span>Numerical, Conflict &amp; Citation Validation</li>
+          <li data-stage="brief_generation"><span class="dot"></span>One-Page Brief &amp; PDF Export</li>
+        </ul>
+        <div id="live-log" class="live-log">Configure scope and click "Generate Research Brief" to begin.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Recent Runs</h2>
+          <button id="btn-refresh-runs" class="btn btn-link btn-sm" type="button">Refresh</button>
+        </div>
+        <div id="recent-runs-list" class="recent-runs-empty">No completed runs yet.</div>
+      </section>
+    </aside>
+
+    <!-- Main Output Panel -->
+    <section class="output-panel">
+      <div class="tabs-bar">
+        <div class="tabs">
+          <button class="tab active" data-tab="brief" type="button">One-Page Brief</button>
+          <button class="tab" data-tab="sources" type="button">Source Register <span id="count-sources" class="tab-count">0</span></button>
+          <button class="tab" data-tab="evidence" type="button">Evidence Register <span id="count-evidence" class="tab-count">0</span></button>
+          <button class="tab" data-tab="checklist" type="button">Checklist &amp; Metrics</button>
+          <button class="tab" data-tab="kb" type="button">Knowledge Base (10 PDFs)</button>
+        </div>
+        <div class="tab-actions">
+          <a id="btn-export-pdf" class="btn btn-secondary btn-sm disabled" href="#" target="_blank" rel="noopener">
+            Export 1-Page PDF
+          </a>
+        </div>
+      </div>
+
+      <!-- TAB 1: Brief Preview -->
+      <div id="tab-brief" class="tab-content active">
+        <div id="brief-empty" class="empty-state">
+          <h3>Evidence-Grounded Research Workspace</h3>
+          <p>
+            This workspace combines your 10 pre-loaded World Bank &amp; IMF PDF reports with live internet research.
+            Every numerical figure is verified against its source passage in Python before appearing in the brief.
+          </p>
+        </div>
+        <article id="brief-sheet" class="brief-sheet hidden"></article>
+      </div>
+
+      <!-- TAB 2: Source Register -->
+      <div id="tab-sources" class="tab-content">
+        <div class="toolbar">
+          <div class="filter-pills">
+            <button type="button" class="filter-btn active" data-src-filter="all">All Sources</button>
+            <button type="button" class="filter-btn" data-src-filter="uploaded_pdf">Uploaded PDFs</button>
+            <button type="button" class="filter-btn" data-src-filter="internet">Internet Sources</button>
+          </div>
+          <span id="sources-summary" class="muted-text"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Title &amp; Type</th>
+                <th>Publisher</th>
+                <th>Date / Period</th>
+                <th>Location / Pages</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="sources-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: Evidence Register -->
+      <div id="tab-evidence" class="tab-content">
+        <div class="toolbar">
+          <div class="filter-pills">
+            <button type="button" class="filter-btn active" data-ev-filter="all">All Facts</button>
+            <button type="button" class="filter-btn" data-ev-filter="verified">Verified</button>
+            <button type="button" class="filter-btn" data-ev-filter="derived">Derived (Calculated)</button>
+            <button type="button" class="filter-btn" data-ev-filter="flagged">Flagged</button>
+            <button type="button" class="filter-btn" data-ev-filter="rejected">Rejected</button>
+          </div>
+          <input id="evidence-search" type="search" class="search-input" placeholder="Filter facts, values, sources..." />
+        </div>
+
+        <div id="conflicts-panel" class="conflicts-panel hidden"></div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Claim / Indicator</th>
+                <th>Value</th>
+                <th>Period &amp; Type</th>
+                <th>Source &amp; Reference</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="evidence-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 4: Checklist & Metrics -->
+      <div id="tab-checklist" class="tab-content">
+        <div class="split-grid">
+          <div class="card">
+            <h3>Research Question Checklist</h3>
+            <div id="checklist-container" class="muted-text">Run a research brief to inspect question coverage.</div>
+          </div>
+          <div class="card">
+            <h3>Measured Stage Timings</h3>
+            <div id="metrics-container" class="muted-text">No timing metrics recorded yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: Knowledge Base Inventory -->
+      <div id="tab-kb" class="tab-content">
+        <div class="toolbar">
+          <span class="muted-text">Pre-loaded PDF Knowledge Base extracted from <code>research.zip</code> (originals preserved unmodified).</span>
+          <button id="btn-reload-kb" class="btn btn-outline btn-sm" type="button">Reload Inventory</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Filename</th>
+                <th>Document Title</th>
+                <th>Publisher</th>
+                <th>Pub. Date</th>
+                <th>Pages</th>
+                <th>Passages</th>
+                <th>Extraction Notes</th>
+              </tr>
+            </thead>
+            <tbody id="kb-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
