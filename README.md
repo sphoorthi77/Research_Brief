@@ -2,7 +2,7 @@
 
 An evidence-grounded tool that produces a **one-page market or industry research brief** by combining a local knowledge base of 10 World Bank and IMF PDF reports with live internet research. Every figure is linked to a cited source and checked by Python before the brief is produced.
 
-# Demo link and reports: https://drive.google.com/drive/folders/1n1e4jMyPlqwRq3wBp3RTyz7oo2i5Iwuu?usp=sharing
+## Demo link and reports: https://drive.google.com/drive/folders/1n1e4jMyPlqwRq3wBp3RTyz7oo2i5Iwuu?usp=sharing
 
 ---
 
